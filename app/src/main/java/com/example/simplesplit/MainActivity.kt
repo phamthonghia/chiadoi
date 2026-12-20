@@ -52,19 +52,20 @@ class MainActivity : AppCompatActivity() {
         }
 
         val settingsIntent = Intent(Settings.ACTION_SETTINGS).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
         startActivity(settingsIntent)
 
+        // Đợi Cài đặt hiển thị hẳn lên màn hình (1000ms) rồi mới bật chia đôi
         Handler(Looper.getMainLooper()).postDelayed({
             service.toggleSplitScreen()
 
+            // Đợi khung chia đôi ổn định (900ms) rồi mới mở Termux / App thứ 2
             Handler(Looper.getMainLooper()).postDelayed({
                 val secondIntent = packageManager.getLaunchIntentForPackage(secondPkg)?.apply {
                     addFlags(
                         Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or
-                        Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+                        Intent.FLAG_ACTIVITY_NEW_TASK
                     )
                 }
                 if (secondIntent != null) {
@@ -72,8 +73,8 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     Toast.makeText(this, "Không tìm thấy ứng dụng: $secondPkg", Toast.LENGTH_SHORT).show()
                 }
-            }, 650)
-        }, 400)
+            }, 900)
+        }, 1000)
     }
 
     private fun showAppPickerDialog() {
