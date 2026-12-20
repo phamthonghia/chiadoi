@@ -51,30 +51,35 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        val settingsIntent = Intent(Settings.ACTION_SETTINGS).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        if (!service.toggleSplitScreen()) {
+            Toast.makeText(this, "ROM không hỗ trợ gọi chia đôi tự động", Toast.LENGTH_SHORT).show()
+            return
         }
-        startActivity(settingsIntent)
 
-        // Đợi Cài đặt hiển thị hẳn lên màn hình (1000ms) rồi mới bật chia đôi
-        Handler(Looper.getMainLooper()).postDelayed({
-            service.toggleSplitScreen()
+        val handler = Handler(Looper.getMainLooper())
 
-            // Đợi khung chia đôi ổn định (900ms) rồi mới mở Termux / App thứ 2
-            Handler(Looper.getMainLooper()).postDelayed({
-                val secondIntent = packageManager.getLaunchIntentForPackage(secondPkg)?.apply {
-                    addFlags(
-                        Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or
-                        Intent.FLAG_ACTIVITY_NEW_TASK
-                    )
-                }
-                if (secondIntent != null) {
-                    startActivity(secondIntent)
-                } else {
-                    Toast.makeText(this, "Không tìm thấy ứng dụng: $secondPkg", Toast.LENGTH_SHORT).show()
-                }
-            }, 900)
-        }, 1000)
+        handler.postDelayed({
+            val settingsIntent = Intent(Settings.ACTION_SETTINGS).apply {
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
+                )
+            }
+            startActivity(settingsIntent)
+        }, 700)
+
+        handler.postDelayed({
+            val secondIntent = packageManager.getLaunchIntentForPackage(secondPkg)?.apply {
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
+                )
+            }
+            if (secondIntent != null) {
+                startActivity(secondIntent)
+            }
+            finishAffinity()
+        }, 1600)
     }
 
     private fun showAppPickerDialog() {
